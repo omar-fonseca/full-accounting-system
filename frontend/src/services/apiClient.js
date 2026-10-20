@@ -16,12 +16,28 @@ let currentBaseUrlIndex = 0;
 
 const getBaseUrl = () => baseUrls[Math.min(currentBaseUrlIndex, baseUrls.length - 1)] || 'http://localhost:5001';
 
+export const ACCESS_TOKEN_KEY = 'accessToken';
+export const ACTIVE_STATION_KEY = 'activeStationId';
+
 const api = axios.create({
   baseURL: getBaseUrl(),
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json'
   }
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+  const stationId = localStorage.getItem(ACTIVE_STATION_KEY);
+
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  if (stationId && !config.headers['X-Station-Id']) {
+    config.headers['X-Station-Id'] = stationId;
+  }
+  return config;
 });
 
 api.interceptors.response.use(
@@ -50,7 +66,7 @@ api.interceptors.response.use(
 
       try {
         return await api.request({ ...config, __isRetry: true, baseURL: baseUrls[index] });
-      } catch (retryError) {
+      } catch {
         // Continúa intentando con el siguiente candidato.
       }
     }
