@@ -1,126 +1,35 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../contexts/authContext';
 import '../../styles/pages/LoginRegister.css';
-import { IonIcon } from '@ionic/react';
-import { mailOutline, lockClosedOutline, personOutline, logoTwitter, logoFacebook, logoLinkedin, logoGoogle } from 'ionicons/icons';
-import api from '../../services/apiClient';
 
-const LoginRegisterPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [isLogin, setIsLogin] = useState(searchParams.get('mode') !== 'register');
-  const [formData, setFormData] = useState({
-    nombre: '',
-    email: '',
-    contraseña: ''
-  });
-
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    setIsLogin(searchParams.get('mode') !== 'register');
-  }, [searchParams]);
-
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+export default function LoginRegisterPage() {
+  const { login } = useAuth();
+  const [params] = useSearchParams();
+  const [form, setForm] = useState({ email: '', contraseña: '' });
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  // Enlaces legacy de registro apuntan ahora al alta privada.
+  if (params.get('mode') === 'register') return <Navigate to="/register" replace />;
+  const submit = async (event) => {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true); setError('');
+    try { await login(form); }
+    catch (failure) { setError(failure.response?.data?.message || 'No fue posible iniciar sesión. Inténtalo de nuevo.'); }
+    finally { setPending(false); }
   };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const url = isLogin ? '/auth/login' : '/auth/register';
-    try {
-      const response = await api.post(url, formData);
-      const data = response.data;
-
-      if (response.status === 200 || response.status === 201) {
-        if (isLogin) {
-          console.log('Token:', data.token);
-          navigate('/admindashboard');
-        } else {
-          alert('Registro exitoso. Ahora puede iniciar sesión.');
-          setIsLogin(true);
-          setSearchParams({ mode: 'login' });
-        }
-      } else {
-        console.error(data);
-        alert(data.message || 'Ocurrió un error. Intenta nuevamente.');
-      }
-    } catch (error) {
-      console.error(error);
-      alert('Ocurrió un error. Intenta nuevamente.');
-    }
-  };
-
-  return (
-    <div className="loginregister">
-      <div className={`loginregister-container ${isLogin ? '' : 'toggle'}`}>
-        <div className="login-register loginregister-container-form">
-          <form className={`loginregister-sign-in ${isLogin ? '' : 'hidden'}`} onSubmit={handleSubmit}>
-            <h2>Iniciar Sesión</h2>
-            <div className="loginregister-social-networks">
-              <IonIcon icon={logoTwitter} />
-              <IonIcon icon={logoFacebook} />
-              <IonIcon icon={logoLinkedin} />
-              <IonIcon icon={logoGoogle} />
-            </div>
-            <span>Use su correo y contraseña</span>
-            <div className="loginregister-container-input">
-              <IonIcon icon={mailOutline} />
-              <input type="text" name="email" placeholder="Email" value={formData.email} onChange={handleChange} />
-            </div>
-            <div className="loginregister-container-input">
-              <IonIcon icon={lockClosedOutline} />
-              <input type="password" name="contraseña" placeholder="Contraseña" value={formData.contraseña} onChange={handleChange} />
-            </div>
-            <a href="#">¿Olvidaste tu contraseña?</a>
-            <button type="submit" className="loginregister-button">INICIAR SESIÓN</button>
-          </form>
-        </div>
-
-        <div className="loginregister-container-form">
-          <form className={`loginregister-sign-up ${isLogin ? 'hidden' : ''}`} onSubmit={handleSubmit}>
-            <h2>Registrarse</h2>
-            <div className="loginregister-social-networks">
-              <IonIcon icon={logoTwitter} />
-              <IonIcon icon={logoFacebook} />
-              <IonIcon icon={logoLinkedin} />
-              <IonIcon icon={logoGoogle} />
-            </div>
-            <span>Use su correo electrónico para registrarse</span>
-            <div className="loginregister-container-input">
-              <IonIcon icon={personOutline} />
-              <input type="text" name="nombre" placeholder="Nombre" value={formData.nombre} onChange={handleChange} />
-            </div>
-            <div className="loginregister-container-input">
-              <IonIcon icon={mailOutline} />
-              <input type="text" name="email" placeholder="Tu correo" value={formData.email} onChange={handleChange} />
-            </div>
-            <div className="loginregister-container-input">
-              <IonIcon icon={lockClosedOutline} />
-              <input type="password" name="contraseña" placeholder="Tu contraseña" value={formData.contraseña} onChange={handleChange} />
-            </div>
-            <button type="submit" className="loginregister-button">REGISTRARSE</button>
-          </form>
-        </div>
-
-        <div className="loginregister-container-welcome">
-          <div className="loginregister-welcome-sign-up loginregister-welcome">
-            <h3>¡Bienvenido!</h3>
-            <p>Ingrese sus datos personales para usar todas las funciones del sitio</p>
-            <button className="loginregister-button" id="loginregister-btn-sign-up" onClick={() => setSearchParams({ mode: 'register' })}>Registrarse</button>
-          </div>
-
-          <div className="loginregister-welcome-sign-in loginregister-welcome">
-            <h3>¡Hola!</h3>
-            <p>Regístrate con tus datos personales para usar todas las funciones del sitio</p>
-            <button className="loginregister-button" id="loginregister-btn-sign-in" onClick={() => setSearchParams({ mode: 'login' })}>Iniciar Sesión</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default LoginRegisterPage;
+  return <main className="loginregister">
+    <section className="iam-form" aria-labelledby="login-title">
+      <h1 id="login-title">Iniciar sesión</h1>
+      <form onSubmit={submit}>
+        <label>Correo electrónico<input type="email" autoComplete="username" required maxLength={254} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label>
+        <label>Contraseña<input type="password" autoComplete="current-password" required value={form.contraseña} onChange={(event) => setForm({ ...form, contraseña: event.target.value })} /></label>
+        {error && <p role="alert">{error}</p>}
+        <button className="loginregister-button" disabled={pending}>{pending ? 'Ingresando…' : 'Iniciar sesión'}</button>
+      </form>
+      <p>Para obtener acceso, contacta al administrador de tu estación.</p>
+      <Link to="/">Volver al inicio</Link>
+    </section>
+  </main>;
+}

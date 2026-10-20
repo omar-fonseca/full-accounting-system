@@ -1,36 +1,30 @@
-require("dotenv").config();
-const express = require("express");
-const cors = require("cors");
-const bodyParser = require("body-parser");
-const mongoose = require("mongoose");
-const authRoutes = require("./routes/authUsuarios");
-
-const app = express();
-const PORT = process.env.PORT || 5000;
-
-// Conexión a la base de datos MongoDB Atlas usando la URI del archivo .env
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log("Conexión a MongoDB Atlas exitosa.");
-  })
-  .catch((error) => {
-    console.error("Error al conectar a MongoDB:", error);
+const express = require('express');
+const cors = require('cors');
+const { randomUUID } = require('node:crypto');
+const { createAuthRoutes } = require('./routes/authUsuarios');
+const { errorHandler } = require('./utils/http');
+function createApp({ config, service, requireAuth, loginLimiter, isReady }) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.trustProxy);
+  app.use((_req, res, next) => {
+    res.set({ 'X-Request-Id': randomUUID(), 'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" });
+    if (config.production) res.set('Strict-Transport-Security', 'max-age=31536000');
+    next();
   });
-
-// Configuración de CORS
-app.use(cors({
-  origin: process.env.FRONTEND_URL,
-  credentials: true,
-}));
-
-// Middleware para manejar JSON
-app.use(bodyParser.json());
-
-// Rutas
-app.use("/auth", authRoutes);
-
-// Servidor escuchando
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo en http://localhost:${PORT}`);
-});
-
+  app.use(cors({ origin: config.origin, methods: ['GET', 'POST', 'PUT', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] }));
+  app.get('/health/live', (_req, res) => res.json({ status: 'alive' }));
+  app.get('/health/ready', (_req, res) => {
+    const ready = isReady();
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
+  });
+  app.use('/auth', (_req, res, next) => isReady() ? next() : res.status(503).json({ code: 'UNAVAILABLE', message: 'Servicio temporalmente no disponible.' }));
+  app.use(express.json({ limit: '16kb' }));
+  app.use('/auth', createAuthRoutes({ service, requireAuth, loginLimiter }));
+  app.use((_req, res) => res.status(404).json({ code: 'NOT_FOUND', message: 'Recurso no encontrado.' }));
+  app.use(errorHandler);
+  return app;
+}
+module.exports = { createApp };

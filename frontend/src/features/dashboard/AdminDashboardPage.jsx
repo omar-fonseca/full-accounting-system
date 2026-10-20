@@ -1,6 +1,8 @@
 import { Container, Grid, Paper, Typography, Drawer, List, ListItem, ListItemText, Divider } from '@mui/material';
 import { LineChart, Line, PieChart, Pie, Tooltip, Cell, ResponsiveContainer } from 'recharts';
 import '../../styles/pages/AdminDashboard.css';
+import { Link } from 'react-router-dom';
+import SessionControls from '../auth/SessionControls';
 
 const data = [
   { name: 'Enero', ventas: 4000 },
@@ -23,19 +25,19 @@ function AdminDashboardPage() {
         <Typography variant="h5" className="dashboard-title">ACCOUNTING.SC</Typography>
         <Divider />
         <List>
-          <ListItem button>
+          <ListItem>
             <ListItemText primary="Resumen" />
           </ListItem>
-          <ListItem button>
+          <ListItem>
             <ListItemText primary="Ventas" />
           </ListItem>
-          <ListItem button>
+          <ListItem>
             <ListItemText primary="Clientes" />
           </ListItem>
-          <ListItem button>
+          <ListItem>
             <ListItemText primary="Reportes" />
           </ListItem>
-          <ListItem button>
+          <ListItem>
             <ListItemText primary="Configuración" />
           </ListItem>
         </List>
@@ -43,7 +45,10 @@ function AdminDashboardPage() {
 
       <Container maxWidth="lg" className="dashboard-container">
         <header className="dashboard-header">
-          <h1>Bienvenidos a mi Sitio Dashboard</h1>
+          <h1>Dashboard de administrador</h1>
+          <SessionControls />
+          <Link to="/register">Crear usuario</Link>
+          <p>Los indicadores siguientes son datos de demostración.</p>
         </header>
 
         <Grid container spacing={3}>

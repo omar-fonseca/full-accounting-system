@@ -1,5 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
 
+.loginregister .iam-form { width: min(92vw, 480px); padding: 28px; background: white; border-radius: 12px; }
+.loginregister .iam-form form, .loginregister .iam-form label { display: flex; flex-direction: column; gap: 8px; }
+.loginregister .iam-form form { gap: 16px; margin: 20px 0; }
+.loginregister .iam-form input, .loginregister .iam-form select { padding: 12px; border: 1px solid #777; border-radius: 4px; font: inherit; }
+.loginregister .iam-form h1 { font-size: 26px; }
+.loginregister .iam-form p { margin: 12px 0; line-height: 1.4; }
+.loginregister .iam-form button:disabled { opacity: .6; cursor: wait; }
+.loginregister:has(.iam-form) { height: auto; min-height: 100dvh; padding: 24px 0; }
+
 .loginregister * {
     margin: 0;
     padding: 0;

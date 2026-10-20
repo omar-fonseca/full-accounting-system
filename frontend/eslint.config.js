@@ -7,7 +7,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 export default [
   { ignores: ['dist'] },
   {
-    files: ['vite.config.js'],
+    files: ['vite.config.js', 'vitest.config.js'],
     languageOptions: {
       globals: globals.node,
     },

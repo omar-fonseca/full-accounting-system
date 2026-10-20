@@ -13,8 +13,7 @@ const Header = () => {
             <Link to="/">Inicio</Link>
             <Link to="/servicios">Servicios</Link>
             <Link to="/contactos">Contactos</Link>
-            <button className="button" onClick={() => navigate('/loginregister?mode=login')}>Iniciar sesión</button>
-            <button className="button" onClick={() => navigate('/loginregister?mode=register')}>Crear cuenta</button>
+            <button className="button" onClick={() => navigate('/login')}>Iniciar sesión</button>
           </nav>
         </div>
       </div>
