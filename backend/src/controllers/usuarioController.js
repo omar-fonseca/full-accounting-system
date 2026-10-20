@@ -1,19 +1,25 @@
-const bcrypt = require('bcrypt');
-const { Usuario } = require('../models/usuario');
-const { AppError } = require('../middlewares/errorMiddleware');
+const usuarioService = require('../services/usuarioService');
 const { sendSuccess } = require('../utils/response');
 
-const getUserByIdOrThrow = async (userId) => {
-  const user = await Usuario.findById(userId);
-  if (!user) {
-    throw new AppError('Usuario no encontrado', 404);
+const actorFrom = (req) => ({
+  userId: req.user._id,
+  stationId: req.stationId,
+  organizationId: req.organizationId,
+  role: req.role
+});
+
+exports.crearUsuario = async (req, res, next) => {
+  try {
+    const user = await usuarioService.createMember(actorFrom(req), req.body);
+    return sendSuccess(res, 201, 'Usuario agregado a la estación', { user });
+  } catch (error) {
+    next(error);
   }
-  return user;
 };
 
 exports.obtenerUsuario = async (req, res, next) => {
   try {
-    const user = await getUserByIdOrThrow(req.params.id);
+    const user = await usuarioService.getMember(actorFrom(req), req.params.id);
     return sendSuccess(res, 200, 'Usuario cargado correctamente', { user });
   } catch (error) {
     next(error);
@@ -22,16 +28,8 @@ exports.obtenerUsuario = async (req, res, next) => {
 
 exports.actualizarUsuario = async (req, res, next) => {
   try {
-    const { nombre, email, password } = req.body;
-    const user = await getUserByIdOrThrow(req.params.id);
-
-    if (nombre) user.nombre = nombre;
-    if (email) user.email = email.toLowerCase().trim();
-    if (password) {
-      user.password = password;
-    }
-
-    await user.save();
+    const { nombre, email, password, role } = req.body;
+    const user = await usuarioService.updateMember(actorFrom(req), req.params.id, { nombre, email, password, role });
     return sendSuccess(res, 200, 'Usuario actualizado exitosamente', { user });
   } catch (error) {
     next(error);
@@ -40,12 +38,8 @@ exports.actualizarUsuario = async (req, res, next) => {
 
 exports.eliminarUsuario = async (req, res, next) => {
   try {
-    const user = await Usuario.findByIdAndDelete(req.params.id);
-    if (!user) {
-      throw new AppError('Usuario no encontrado', 404);
-    }
-
-    return sendSuccess(res, 200, 'Usuario eliminado exitosamente');
+    await usuarioService.revokeMember(actorFrom(req), req.params.id);
+    return sendSuccess(res, 200, 'Acceso del usuario a la estación revocado');
   } catch (error) {
     next(error);
   }

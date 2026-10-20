@@ -1,60 +1,20 @@
 /**
  * Servicio de autenticación
- * Contiene la lógica de negocio para registro, login y gestión de tokens
+ * Contiene la lógica de negocio para login y gestión de tokens.
+ * No existe registro público: los usuarios se crean dentro de una estación
+ * por un ADMIN o PROPIETARIO (ver usuarioService.createMember).
  */
 
-const { Usuario, ROLES, ESTADOS } = require('../models/usuario');
-const { generateAccessToken, generateRefreshToken, verifyToken } = require('../../config/jwt');
+const { Usuario, ESTADOS } = require('../models/usuario');
+const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../../config/jwt');
 const { AppError } = require('../middlewares/errorMiddleware');
-
-/**
- * Registra un nuevo usuario
- * @param {object} userData - Datos del usuario
- * @returns {object} Usuario registrado y tokens
- */
-const register = async (userData) => {
-  const { nombre, email, password, role } = userData;
-
-  if (!nombre || !email || !password) {
-    throw new AppError('Nombre, email y contraseña son requeridos', 400);
-  }
-
-  if (typeof password !== 'string' || password.length < 8) {
-    throw new AppError('La contraseña debe tener al menos 8 caracteres', 400);
-  }
-
-  const normalizedEmail = email.toLowerCase().trim();
-  const existingUser = await Usuario.findOne({ email: normalizedEmail });
-  if (existingUser) {
-    throw new AppError('El email ya está registrado', 400);
-  }
-
-  const user = await Usuario.create({
-    nombre: nombre.trim(),
-    email: normalizedEmail,
-    password,
-    role: role || ROLES.CLIENTE,
-    estado: ESTADOS.PENDING
-  });
-
-  const accessToken = generateAccessToken(user._id, user.role);
-  const refreshToken = generateRefreshToken(user._id);
-
-  user.refreshToken = refreshToken;
-  await user.save({ validateBeforeSave: false });
-
-  return {
-    user: user.toJSON(),
-    accessToken,
-    refreshToken
-  };
-};
+const { listActiveMemberships } = require('./membershipService');
 
 /**
  * Inicia sesión con credenciales
  * @param {string} email - Email del usuario
  * @param {string} password - Contraseña del usuario
- * @returns {object} Usuario autenticado y tokens
+ * @returns {object} Usuario autenticado, sus membresías activas y tokens
  */
 const login = async (email, password) => {
   if (!email || !password) {
@@ -81,7 +41,7 @@ const login = async (email, password) => {
     throw new AppError('Credenciales inválidas', 401);
   }
 
-  const accessToken = generateAccessToken(user._id, user.role);
+  const accessToken = generateAccessToken(user._id);
   const refreshToken = generateRefreshToken(user._id);
 
   user.refreshToken = refreshToken;
@@ -91,8 +51,11 @@ const login = async (email, password) => {
   }
   await user.save({ validateBeforeSave: false });
 
+  const memberships = await listActiveMemberships(user._id);
+
   return {
     user: user.toJSON(),
+    memberships,
     accessToken,
     refreshToken
   };
@@ -118,18 +81,22 @@ const refreshToken = async (refreshToken) => {
     throw new AppError('No se proporcionó refresh token', 401);
   }
 
-  const decoded = verifyToken(refreshToken);
+  const decoded = verifyRefreshToken(refreshToken);
   const user = await Usuario.findById(decoded.userId).select('+refreshToken');
 
   if (!user) {
     throw new AppError('Usuario no encontrado', 401);
   }
 
+  if (user.estado !== ESTADOS.ACTIVE && user.estado !== ESTADOS.PENDING) {
+    throw new AppError('Cuenta no disponible', 403);
+  }
+
   if (!user.refreshToken || user.refreshToken !== refreshToken) {
     throw new AppError('Refresh token inválido', 401);
   }
 
-  const newAccessToken = generateAccessToken(user._id, user.role);
+  const newAccessToken = generateAccessToken(user._id);
   const newRefreshToken = generateRefreshToken(user._id);
 
   user.refreshToken = newRefreshToken;
@@ -144,20 +111,20 @@ const refreshToken = async (refreshToken) => {
 /**
  * Obtiene el usuario actual
  * @param {string} userId - ID del usuario
- * @returns {object} Usuario
+ * @returns {object} Usuario y sus membresías activas
  */
 const getMe = async (userId) => {
   const user = await Usuario.findById(userId).select('-password -refreshToken');
-  
+
   if (!user) {
     throw new AppError('Usuario no encontrado', 404);
   }
 
-  return user.toJSON();
+  const memberships = await listActiveMemberships(user._id);
+  return { user: user.toJSON(), memberships };
 };
 
 module.exports = {
-  register,
   login,
   logout,
   refreshToken,
