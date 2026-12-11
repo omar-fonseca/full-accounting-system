@@ -1,5 +1,7 @@
 # KORE Station — Agent Constitution
-## v1.1 — Negocio, arquitectura y ejecución progresiva
+## Gobierno de ingeniería
+
+Empieza por el [estado de ejecución](docs/recovery/EXECUTION_STATE.md). Selecciona la fuente y el procedimiento según el [índice canónico](docs/recovery/INDEX.md). Para autorizar el avance entre gates consulta el [plan maestro](docs/recovery/RECOVERY_PLAN.md).
 
 ## 1. Identidad y límites del producto
 
@@ -59,7 +61,7 @@ Cada bloque de ejecución debe definir:
 - Validaciones.
 - Evidencia de cierre.
 
-Consulta `docs/execution/NOW.md` cuando exista. Su ausencia no impide ejecutar una solicitud suficientemente definida por el usuario.
+Registra el estado al iniciar y al cerrar cada unidad verificable en `docs/recovery/EXECUTION_STATE.md`. Conserva comandos, resultados y límites en `docs/recovery/EVIDENCE.md`.
 
 Si la solicitud actual y el bloque documentado difieren, identifica la diferencia. Una instrucción explícita posterior puede actualizar el alcance.
 
@@ -88,8 +90,7 @@ Los dominios de referencia son:
 - Identity & Access.
 - KORE Operations.
 - KORE Finance.
-- KORE Compliance.
-- KORE RegOps.
+- KORE RegOps, que incluye Compliance.
 - KORE Invoicing.
 - KORE Control Tower.
 
@@ -373,3 +374,14 @@ Al cerrar un bloque, entrega resultado, cambios relevantes, validaciones, riesgo
 Cuando el usuario solicite un prompt para Antigravity IDE o Cursor, incluye objetivo, alcance, archivos verificados o cómo localizarlos, restricciones, criterios de aceptación y evidencia esperada.
 
 Generar instrucciones no equivale a implementar ni verificar el cambio.
+## 16. Contrato de recuperación
+
+[DECIDIDO] La modalidad objetivo es híbrida. Operations conserva un único escritor autoritativo de cada venta durante la operación local, la sincronización y la recuperación. Una validación cloud-first exige una decisión documentada.
+
+**Definition of Ready.** Registra Task ID, SHA, objetivo, alcance, fuentes, actores, reglas, capa, archivos, dependencias, riesgos, criterios observables y pruebas. Distingue AS-IS comprobado y TO-BE. Etiqueta las decisiones como [DECIDIDO], [EN DISCUSIÓN], [DESCARTADO], [SUPUESTO] o [NO CONSTA EN HISTORIAL].
+
+**Ejecución.** Sigue requisitos → diseño → implementación → validación → iteración. Un solo implementador escribe. Hasta dos revisores de solo lectura pueden intervenir cuando el riesgo lo justifique. Cada hallazgo incluye SHA, archivo, línea, impacto y prueba requerida. El revisor devuelve su informe al implementador y cierra su intervención.
+
+**Git.** Verifica carpeta efectiva, rama, estado y divergencia con GitHub. Conserva trabajo exclusivo por referencia y comprueba el material sensible antes de publicar. Utiliza ramas cortas, commits atómicos Conventional Commits y PR. Comprueba el SHA con el remoto. Fusión, borrado de referencias y despliegue requieren autorización aplicable.
+
+**Definition of Done.** Verifica los criterios del gate y registra V1 arquitectura y dependencias, V2 calidad, V3 seguridad, V4 regresiones y V5 datos y rendimiento. Asigna APROBADO, FALLIDO, BLOQUEADO, NO EJECUTADO o NO APLICA JUSTIFICADO y vincula cada resultado a su evidencia. Actualiza el estado, entrega el SHA comprobado y deja una siguiente acción reproducible. Detén el gate dependiente cuando un fallo comprometa sus garantías.
