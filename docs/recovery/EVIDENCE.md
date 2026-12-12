@@ -59,3 +59,5 @@ La suite utiliza el router y el servicio reales con persistencia Mongoose real. 
 Para reproducir, inicia un MongoDB aislado y configura SALES_TEST_MONGO_URI antes de npm test en backend, junto con NODE_ENV=test y una clave JWT exclusiva de pruebas. Al omitir la URI, Jest informa tres pruebas de integración omitidas. GitHub Actions suministra la URI del servicio. En frontend ejecuta npm test, npm run lint y npm run build con VITE_API_URL_PROD configurada.
 
 R0-SEC-02 y R0-DATA-01 quedan corregidos dentro del contrato de operación explícita documentado. Continúan R0-SEC-01, R0-DEP-01 y la obtención de las fuentes definitivas. El dictamen global de R0 conserva NO-GO para R0-UX. El cliente conserva la clave durante el montaje del hook. Tras una recarga, reconciliar el resultado incierto requiere el flujo durable posterior.
+
+Checkpoint correctivo publicado en faea71191ec0f8980211efe8b914c83c734694a7 y comprobado en la rama remota. El PR #5 permanecía abierto en borrador. El resultado local de las pruebas consta arriba.
