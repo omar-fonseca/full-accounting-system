@@ -12,8 +12,8 @@
 | Verificaciones | 164 pruebas en 9 suites, lint en ambos paquetes, build del frontend, consulta de avisos del backend y descubrimiento real de tres skills por Codex. |
 | Checkpoint publicado | `bb4c71ef33d81953ff4a74e25f36b53d36d8a756` verificado con git ls-remote en la rama de recuperación. |
 | Unidad correctiva | R0-SEC-02 y R0-DATA-01 implementados y probados desde `f6cd2ce`. El [PR #5](https://github.com/omar-fonseca/full-accounting-system/pull/5) está abierto en borrador hacia main. |
-| Bloqueantes | Aprovisionamiento inicial de credenciales, reautenticación personal y avisos residuales de dependencias frontend/desarrollo. Faltan las fuentes 01–05 finales. Auditoría de dependencias del frontend e invocación nativa de revisores pendientes. |
-| Siguiente acción técnica | Resolver o mitigar los avisos altos residuales de React Router/Vite en una unidad frontend autorizada. Definir activación privada y reautenticación personal en R1/R3 según autorización. R0-UX requiere reevaluar los cinco controles. |
+| Bloqueantes | Aprovisionamiento inicial de credenciales, reautenticación personal y avisos residuales bajos de herramientas frontend y moderados de desarrollo backend. Faltan las fuentes 01–05 finales. Auditoría de dependencias del frontend e invocación nativa de revisores pendientes. |
+| Siguiente acción técnica | Resolver el aprovisionamiento privado y la reautenticación según los contratos de IAM. Los avisos altos de React Router/Vite están corregidos. Definir activación privada y reautenticación personal en R1/R3 según autorización. R0-UX requiere reevaluar los cinco controles. |
 
 Para conocer el último SHA del documento sin autorreferencias, ejecuta `git rev-parse HEAD` y contrasta con `git ls-remote origin refs/heads/refactor/kore-recovery-foundation`. Consulta [EVIDENCE.md](EVIDENCE.md) para el detalle y [INDEX.md](INDEX.md) para las fuentes por responsabilidad.
 
@@ -34,3 +34,9 @@ Resultado local de R0-SEC-01: 180 pruebas backend y lint aprobados, 3 pruebas Mo
 Base 67cc77cafb1bfe4c98dd41c55e9f5979bdcca5a0. Auditar backend y frontend por entorno, actualizar lockfiles dentro de contratos compatibles y comprobar instalación reproducible, lint, pruebas y build. Registrar avisos que requieran cambio mayor o carezcan de parche compatible. Conservar el PR #5 en borrador.
 
 Resultado R0-DEP-01: ambos árboles sin críticos y backend omit=dev sin avisos. npm ci en ambos paquetes, 185 pruebas backend con MongoDB real, 3 frontend, lint y build aprobados. Matriz de versiones y alcance en R0-DEP-01.md. Mongoose y bcrypt cambiaron de versión mayor con adaptación y comprobación de compatibilidad histórica. Permanecen avisos residuales documentados. Publicar este incremento y comprobar SHA remoto y checks del PR #5 en borrador.
+
+## Frontend · Router y Vite · avisos altos corregidos
+
+Base 108c4e0d888b7b7ab1fb621d32e8c2e606d5ab12. Actualizar React Router y Vite a versiones parcheadas y plugins compatibles, comprobar acceso privado, modos login/invitación, navegación y compilación. Retirar el plugin SWC que carece de consumidores y entra en conflicto con Vite actualizado. PostgreSQL 16/Drizzle sigue siendo la arquitectura objetivo del gate R4. Este bloque frontend utiliza respuestas sintéticas de autenticación para probar navegación y evita operaciones de persistencia.
+
+Resultado del bloque frontend: 4 pruebas, lint y build aprobados. Solo 2 avisos bajos frontend. Login y rutas protegidas comprobados en componentes reales con datos sintéticos. Navegador localhost bloqueado por denegación del permiso de origen. PostgreSQL/Drizzle continúa en R4. Consultar ADR-004-router-vite.md y EVIDENCE.md para el alcance. Publicar y verificar los checks del PR #5 manteniendo borrador.

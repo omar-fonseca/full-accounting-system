@@ -27,3 +27,5 @@ Codex y Antigravity documentan el descubrimiento local en `.agents/skills`. La i
 Para origen API y reintentos de ventas consulta [ADR 002](ADR-002-sale-retry.md) y la unidad correctiva en [EVIDENCE.md](EVIDENCE.md).
 
 Para dependencias y avisos por entorno consulta [R0-DEP-01](R0-DEP-01.md) y [ADR 003](ADR-003-dependencies.md).
+
+Para la corrección posterior de los avisos altos frontend consulta [ADR 004](ADR-004-router-vite.md) y la unidad React Router/Vite de [EVIDENCE.md](EVIDENCE.md), que actualiza el estado residual descrito en R0-DEP-01.md.

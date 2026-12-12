@@ -102,3 +102,21 @@ La actualización dentro de los rangos existentes corrigió cross-spawn, proxy-a
 Durante la validación se detectó NODE-7832, un fallo del handshake del driver bajo el entorno de Jest. Se aplicó runtimeAdapters.os con el módulo real node:os en la conexión de la suite, según el workaround del fabricante. La conexión directa fuera de Jest y la suite con el adaptador completaron correctamente. [Incidencia oficial](https://jira.mongodb.org/browse/NODE-7832).
 
 Las críticas detectadas quedan corregidas. Permanecen 18 moderados de herramientas backend y 8 avisos frontend. Su resolución completa, la activación privada y los documentos definitivos del fundador mantienen R0 en NO-GO global. Los checks de GitHub deben evaluarse contra el SHA publicado de este incremento.
+
+## React Router y Vite · avisos altos frontend · 11 de diciembre de 2026
+
+Base 108c4e0d888b7b7ab1fb621d32e8c2e606d5ab12. React Router 7.18.7, Vite 8.4.2 y plugin-react 6.3.1 sustituyen las versiones afectadas. Se conserva React 18 y el modo declarativo. Vite pasa a devDependencies y se retira el plugin SWC sin consumidores que exigía el peer Vite antiguo. Se añade react-test-renderer 18.3.1 exclusivamente para verificar la interacción de componentes con el router real. [ADR 004](ADR-004-router-vite.md).
+
+| Verificación | Resultado | Evidencia |
+| --- | --- | --- |
+| V1 · Arquitectura y dependencias | APROBADO | npm ls sin dependencias inválidas. Node 22 del workflow satisface el mínimo 22.12 del toolchain. npm ci completado durante el incremento. El último paquete de pruebas se instaló con su lockfile actualizado. |
+| V2 · Calidad | APROBADO | Lint sin errores. Permanece el aviso previo Fast Refresh en AuthContext.jsx:116. Diff comprobado. |
+| V3 · Seguridad | APROBADO | npm audit pasó de 2 altos, 4 moderados y 2 bajos a solo 2 bajos, ESLint y plugin-kit. React Router, Vite y sus dependencias afectadas ya no figuran en el reporte. El alto del router afectaba al cliente; los de Vite/esbuild correspondían al toolchain y sus servidores. |
+| V4 · Testing y regresiones | APROBADO | npm test pasa 4 pruebas. La prueba nueva monta los componentes reales de identidad/login/protección con React Test Renderer y MemoryRouter. Comprueba login inválido con mensaje, login ADMIN con redirección, restauración de sesión mediante auth/me, rechazo de OPERARIO al panel, acceso informativo y regreso al login sin registro público. Build Vite 8 aprobado, 2877 módulos. |
+| V5 · Datos y rendimiento | NO APLICA JUSTIFICADO | Incremento limitado a dependencias y pruebas frontend. La prueba utiliza datos sintéticos en memoria. Sin cambios de esquema ni operaciones de persistencia. Carga y rendimiento real NO EJECUTADOS. |
+
+La prueba de navegador fue BLOQUEADA. El acceso a localhost:5178 recibió una denegación explícita del control de permisos del navegador. Se detuvo ese recorrido y se verificaron los componentes en memoria con un adaptador Axios sintético. La inspección visual, historial del navegador y recarga real quedan pendientes. La prueba de sesión utiliza desmontaje y montaje de componentes. No equivale a una prueba de autenticación del servidor ni a un recorrido E2E con backend.
+
+La landing conserva enlaces históricos a /servicios y /contactos que todavía carecen de rutas declaradas en App.jsx. Esta limitación precede al incremento y pertenece al bloque R0-UX. La prueba de este incremento cubre los recorridos de acceso existentes y declarados.
+
+PostgreSQL 16 y Drizzle siguen siendo el destino de R4. Este bloque valida navegación sin base de datos. El uso previo de MongoDB correspondió a preservar y verificar el comportamiento AS-IS durante la recuperación. Los gates de migración requieren las fuentes y criterios del plan maestro.
