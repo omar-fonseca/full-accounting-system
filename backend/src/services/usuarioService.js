@@ -83,26 +83,20 @@ const createMember = async (actor, { nombre, email, password, role }) => {
 };
 
 /**
- * Cambiar email o contraseña afecta la cuenta en todas sus estaciones; solo se permite
- * si el usuario no tiene membresías activas fuera de la organización del actor.
+ * La gestión de miembros permite editar nombre y rol.
+ * Las credenciales globales requieren un flujo personal con reautenticación.
  */
-const updateMember = async (actor, userId, { nombre, email, password, role }) => {
+const updateMember = async (actor, userId, changes) => {
   const membership = await findMembershipInStation(userId, actor.stationId);
   assertCanManage(actor, membership.rol);
 
+  if (Object.hasOwn(changes, 'email') || Object.hasOwn(changes, 'password')) {
+    throw new AppError('La gestión de miembros no permite modificar email ni contraseña; el cambio requiere reautenticación personal', 403);
+  }
+
+  const { nombre, role } = changes;
   const user = await Usuario.findById(userId);
   if (!user) throw notFound();
-
-  if (email || password) {
-    const foreignMembership = await Membresia.exists({
-      usuario: user._id,
-      organizacion: { $ne: actor.organizationId },
-      estado: { $ne: MEMBRESIA_ESTADOS.REVOKED }
-    });
-    if (foreignMembership) {
-      throw new AppError('Este usuario pertenece a otra organización; solo él puede cambiar su email o contraseña', 403);
-    }
-  }
 
   if (role && role !== membership.rol) {
     assertCanManage(actor, role);
@@ -114,8 +108,6 @@ const updateMember = async (actor, userId, { nombre, email, password, role }) =>
   }
 
   if (nombre) user.nombre = nombre.trim();
-  if (email) user.email = email.toLowerCase().trim();
-  if (password) user.password = password;
   await user.save();
 
   return withRole(user, membership);

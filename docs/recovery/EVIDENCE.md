@@ -61,3 +61,21 @@ Para reproducir, inicia un MongoDB aislado y configura SALES_TEST_MONGO_URI ante
 R0-SEC-02 y R0-DATA-01 quedan corregidos dentro del contrato de operación explícita documentado. Continúan R0-SEC-01, R0-DEP-01 y la obtención de las fuentes definitivas. El dictamen global de R0 conserva NO-GO para R0-UX. El cliente conserva la clave durante el montaje del hook. Tras una recarga, reconciliar el resultado incierto requiere el flujo durable posterior.
 
 Checkpoint correctivo publicado en faea71191ec0f8980211efe8b914c83c734694a7 y comprobado en la rama remota. El PR #5 permanecía abierto en borrador. El resultado local de las pruebas consta arriba.
+
+## Unidad R0-SEC-01 · actualización de credenciales · 11 de diciembre de 2026
+
+Base 8540d1fdf81162907cac888c794ed2450373a439, rama refactor/kore-recovery-foundation, PR #5 en borrador. El endpoint PUT /auth/usuario/:id permite al gestor editar nombre y rol según su alcance. Antes podía modificar email y contraseña de otra identidad si carecía de membresías fuera de su organización.
+
+[DECIDIDO] La gestión administrativa rechaza la presencia de email o password, incluyendo valores vacíos o nulos, antes de mutar el usuario o su membresía. La comprobación reside en usuarioService.updateMember y cubre también llamadas internas. Autenticación, rol y pertenencia a la estación preceden a la operación. Los campos válidos de credenciales reciben 403 y los payloads inválidos siguen sujetos a validación HTTP. Se conserva el 404 para objetivos fuera de estación.
+
+[DECIDIDO] El mismo endpoint rechaza cambiar las credenciales propias del gestor. Su sesión de administración carece de la reautenticación que requiere una operación personal. El controlador conserva los campos recibidos para que el servicio distinga ausencia de un campo y presencia con valor vacío. La actualización permitida de nombre y rol mantiene sus controles.
+
+| Verificación | Resultado | Evidencia |
+| --- | --- | --- |
+| V1 · Arquitectura y dependencias | APROBADO | Regla en servicio existente, reutilización de middleware y validadores. Sin nuevas dependencias. |
+| V2 · Calidad | APROBADO | Lint backend con salida 0. Se eliminó la excepción basada en membresías de otra organización y la escritura de credenciales desde updateMember. |
+| V3 · Seguridad y autorización | APROBADO | Pruebas HTTP con router, controlador y servicio reales. Denegación para ADMIN y PROPIETARIO, usuario compartido, objetivo de otra estación u organización, estación sin acceso, roles OPERARIO/CONTADOR y sesión ausente. Se verifican ausencia de escrituras, preservación de email, contraseña, sesión, nombre y rol ante un payload mixto rechazado. Persistencia e identidad utilizan dobles en estas pruebas. |
+| V4 · Testing y regresiones | APROBADO | Antes de implementar, las suites focalizadas detectaron 10 fallos de la política nueva. Tras corregir, npm test -- --silent pasó 180 pruebas y omitió las 3 de ventas con MongoDB por falta de URI local. Lint aprobado. CI conserva el servicio MongoDB para ejecutar esas tres pruebas. |
+| V5 · Integridad y rendimiento | APROBADO | La operación denegada ocurre antes de cualquier save del usuario o membresía. La prueba positiva conserva nombre y rol autorizados. Se elimina una consulta de membresías externas para la comprobación de credenciales. Rendimiento bajo carga NO EJECUTADO. |
+
+R0-SEC-01 queda corregido en la actualización de identidades existentes. El alta inicial de un usuario aún acepta una contraseña elegida por el gestor. La activación privada, el cambio personal con reautenticación y la recuperación de credenciales requieren el contrato de R1/R3 y permanecen pendientes. Este incremento cubre la modificación administrativa solicitada. R0 mantiene NO-GO global por esos pendientes, R0-DEP-01 y fuentes finales ausentes.

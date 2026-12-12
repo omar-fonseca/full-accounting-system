@@ -107,13 +107,26 @@ describe('usuarioService.updateMember', () => {
     await expect(updateMember(actor('ADMIN'), TARGET_ID, { nombre: 'X' })).rejects.toMatchObject({ statusCode: 403 });
   });
 
-  it('impide cambiar email o contraseña de un usuario con membresías en otra organización', async () => {
-    Membresia.findOne.mockResolvedValue(fakeMembership('OPERARIO'));
-    Usuario.findById.mockResolvedValue(fakeUser());
-    Membresia.exists.mockResolvedValue({ _id: 'other' });
-
-    await expect(updateMember(actor('PROPIETARIO'), TARGET_ID, { password: 'nueva12345' })).rejects.toMatchObject({ statusCode: 403 });
-    expect(Membresia.exists).toHaveBeenCalledWith(expect.objectContaining({ usuario: TARGET_ID, organizacion: { $ne: ORG_ID } }));
+  it.each([
+    ['email', 'otro@kore.co'],
+    ['password', 'nueva12345'],
+    ['email', ''],
+    ['password', null],
+    ['password', undefined]
+  ])('rechaza el campo %s antes de cualquier escritura', async (field, value) => {
+    const membership = fakeMembership('OPERARIO');
+    const user = fakeUser();
+    Membresia.findOne.mockResolvedValue(membership);
+    Usuario.findById.mockResolvedValue(user);
+    Membresia.exists.mockResolvedValue(null);
+    await expect(updateMember(actor('ADMIN'), TARGET_ID, {
+      [field]: value, nombre: 'Cambiar', role: 'CONTADOR'
+    })).rejects.toMatchObject({ statusCode: 403 });
+    expect(user.save).not.toHaveBeenCalled();
+    expect(membership.save).not.toHaveBeenCalled();
+    expect(user.nombre).toBe('Luis');
+    expect(membership.rol).toBe('OPERARIO');
+    expect(Membresia.exists).not.toHaveBeenCalled();
   });
 
   it('impide que un ADMIN ascienda a alguien a PROPIETARIO', async () => {

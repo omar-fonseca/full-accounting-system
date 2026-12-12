@@ -28,8 +28,7 @@ exports.obtenerUsuario = async (req, res, next) => {
 
 exports.actualizarUsuario = async (req, res, next) => {
   try {
-    const { nombre, email, password, role } = req.body;
-    const user = await usuarioService.updateMember(actorFrom(req), req.params.id, { nombre, email, password, role });
+    const user = await usuarioService.updateMember(actorFrom(req), req.params.id, req.body);
     return sendSuccess(res, 200, 'Usuario actualizado exitosamente', { user });
   } catch (error) {
     next(error);

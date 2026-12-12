@@ -12,8 +12,8 @@
 | Verificaciones | 164 pruebas en 9 suites, lint en ambos paquetes, build del frontend, consulta de avisos del backend y descubrimiento real de tres skills por Codex. |
 | Checkpoint publicado | `bb4c71ef33d81953ff4a74e25f36b53d36d8a756` verificado con git ls-remote en la rama de recuperación. |
 | Unidad correctiva | R0-SEC-02 y R0-DATA-01 implementados y probados desde `f6cd2ce`. El [PR #5](https://github.com/omar-fonseca/full-accounting-system/pull/5) está abierto en borrador hacia main. |
-| Bloqueantes | Credenciales individuales y cinco resultados críticos en auditoría del backend. Faltan las fuentes 01–05 finales. Auditoría de dependencias del frontend e invocación nativa de revisores pendientes. |
-| Siguiente acción técnica | Revisar R0-SEC-01 y clasificar R0-DEP-01 por dependencia y alcance productivo en la siguiente unidad autorizada. R0-UX requiere reevaluar los cinco controles. |
+| Bloqueantes | Aprovisionamiento inicial de credenciales, reautenticación personal y cinco resultados críticos en auditoría del backend. Faltan las fuentes 01–05 finales. Auditoría de dependencias del frontend e invocación nativa de revisores pendientes. |
+| Siguiente acción técnica | Clasificar R0-DEP-01 por dependencia y alcance productivo. Definir activación privada y reautenticación personal en R1/R3 según autorización. R0-UX requiere reevaluar los cinco controles. |
 
 Para conocer el último SHA del documento sin autorreferencias, ejecuta `git rev-parse HEAD` y contrasta con `git ls-remote origin refs/heads/refactor/kore-recovery-foundation`. Consulta [EVIDENCE.md](EVIDENCE.md) para el detalle y [INDEX.md](INDEX.md) para las fuentes por responsabilidad.
 
@@ -22,3 +22,9 @@ Para conocer el último SHA del documento sin autorreferencias, ejecuta `git rev
 El usuario autorizó el cliente HTTP del frontend y la creación de ventas en Operations. El login debe utilizar un único destino por entorno incluso ante fallos. Cada nueva venta requiere una clave creada por el cliente y conservada al reintentar. El servidor valida identidad, rol y estación en todos los intentos. Un reenvío con los mismos datos devuelve la venta original y uno incompatible produce conflicto. Comprobar con MongoDB aislado, respuesta perdida después de guardar, concurrencia y lectura de ventas históricas. Riesgos principales: carrera entre instancias y clientes antiguos que omitan la clave.
 
 Resultado del incremento autorizado: 167 pruebas backend con MongoDB real, 3 pruebas frontend y lint de ambos paquetes aprobados. Contrato y límites en ADR-002-sale-retry.md. Incremento publicado en faea71191ec0f8980211efe8b914c83c734694a7, verificado con git ls-remote sobre la rama del PR. El PR #5 conserva estado abierto y borrador, comprobado por API de GitHub. Los resultados de CI se consultan sobre el SHA final.
+
+## R0-SEC-01 · actualización corregida
+
+Base 8540d1fdf81162907cac888c794ed2450373a439. Corregir la actualización administrativa de email y contraseña globales. Aceptación: el endpoint rechaza los campos sensibles antes de mutar nombre, rol o usuario, cualquiera que sea el número de membresías. Probar administradores y propietarios, misma estación, otra estación, otra organización, sesión inválida y operaciones permitidas. Las credenciales propias requieren un flujo personal con reautenticación pendiente de R1/R3. El aprovisionamiento inicial conserva su contrato actual y se evaluará por separado.
+
+Resultado local de R0-SEC-01: 180 pruebas backend y lint aprobados, 3 pruebas MongoDB omitidas localmente por falta de URI. Evidencia de denegaciones y alcance en EVIDENCE.md. La publicación y los checks se verificarán sobre el SHA final del PR #5.
