@@ -1,4 +1,5 @@
-export const formatCurrency = (value) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Number(value) || 0);
+// La API de ventas entrega importes como enteros en centavos de COP.
+export const formatCurrency = (cents) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format((Number(cents) || 0) / 100);
 
 export const formatDateTime = (value) => {
   if (!value) return 'Sin fecha';

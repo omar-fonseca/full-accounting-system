@@ -1,25 +1,42 @@
-const { body, validationResult } = require('express-validator');
-const { PAYMENT_METHODS, SALE_ITEM_TYPES, SALE_STATUSES } = require('../models/venta');
+const { body, query, header, validationResult } = require('express-validator');
+const { PAYMENT_METHODS, SALE_ITEM_TYPES } = require('../models/venta');
+const { isValidQuantity } = require('../utils/money');
 
+const MAX_ITEMS = 200;
+const MAX_UNIT_PRICE_CENTS = 100000000000; // 1.000 millones de COP por unidad
+const MAX_QUANTITY = 1000000;
+
+/**
+ * Solo se validan los campos que el cliente puede aportar. Totales, impuestos,
+ * estado, empleado, estación y fecha los calcula el servidor y se ignoran si llegan.
+ * Los importes se reciben en centavos de COP (enteros).
+ */
 const validateSale = [
-  body('soldAt').optional().isISO8601().withMessage('La fecha de venta debe ser válida'),
-  body('items').isArray({ min: 1 }).withMessage('La venta debe contener al menos un ítem'),
+  header('Idempotency-Key').isUUID(4).withMessage('Idempotency-Key debe ser un UUID v4'),
+  body('items').isArray({ min: 1, max: MAX_ITEMS }).withMessage(`La venta debe contener entre 1 y ${MAX_ITEMS} ítems`),
   body('items.*.itemType').isIn(Object.values(SALE_ITEM_TYPES)).withMessage('El tipo de ítem no es válido'),
   body('items.*.product').optional({ values: 'falsy' }).isMongoId().withMessage('El producto debe ser un ID válido'),
   body('items.*.fuelType').optional({ values: 'falsy' }).isString().trim().withMessage('El tipo de combustible debe ser texto'),
-  body('items.*.quantity').isFloat({ gt: 0 }).withMessage('La cantidad debe ser mayor que cero'),
-  body('items.*.unitPrice').isFloat({ min: 0 }).withMessage('El precio unitario no puede ser negativo'),
-  body('items.*.volume').optional({ values: 'falsy' }).isFloat({ min: 0 }).withMessage('El volumen no puede ser negativo'),
+  body('items.*.quantity')
+    .custom((value) => typeof value === 'number' && isValidQuantity(value) && value <= MAX_QUANTITY)
+    .withMessage('La cantidad debe ser un número mayor que cero con máximo 3 decimales'),
+  body('items.*.unitPrice')
+    .custom((value) => Number.isSafeInteger(value) && value >= 0 && value <= MAX_UNIT_PRICE_CENTS)
+    .withMessage('El precio unitario debe ser un entero no negativo en centavos'),
+  body('items.*.volume').optional({ values: 'null' }).isFloat({ min: 0 }).withMessage('El volumen no puede ser negativo'),
   body('items.*.pump').optional({ values: 'falsy' }).isMongoId().withMessage('El surtidor debe ser un ID válido'),
   body('items.*.nozzle').optional({ values: 'falsy' }).isString().trim().withMessage('La boquilla debe ser texto'),
-  body('items.*.total').isFloat({ min: 0 }).withMessage('El total del ítem no puede ser negativo'),
+  body('shift').optional({ values: 'falsy' }).isMongoId().withMessage('El turno debe ser un ID válido'),
   body('payment').isObject().withMessage('El pago es obligatorio'),
   body('payment.method').isIn(Object.values(PAYMENT_METHODS)).withMessage('El método de pago no es válido'),
-  body('payment.reference').optional({ values: 'falsy' }).isString().trim().isLength({ max: 120 }).withMessage('La referencia de pago no es válida'),
-  body('subtotal').isFloat({ min: 0 }).withMessage('El subtotal no puede ser negativo'),
-  body('taxes').optional().isFloat({ min: 0 }).withMessage('Los impuestos no pueden ser negativos'),
-  body('total').isFloat({ min: 0 }).withMessage('El total no puede ser negativo'),
-  body('status').optional().isIn(Object.values(SALE_STATUSES)).withMessage('El estado de venta no es válido')
+  body('payment.reference').optional({ values: 'falsy' }).isString().trim().isLength({ max: 120 }).withMessage('La referencia de pago no es válida')
+];
+
+const validateSaleFilters = [
+  query('date').optional().isISO8601().withMessage('La fecha de filtro no es válida'),
+  query('employee').optional().isMongoId().withMessage('El empleado debe ser un ID válido'),
+  query('shift').optional().isMongoId().withMessage('El turno debe ser un ID válido'),
+  query('payment').optional().isIn(Object.values(PAYMENT_METHODS)).withMessage('El método de pago no es válido')
 ];
 
 const handleSaleValidationErrors = (req, res, next) => {
@@ -36,5 +53,6 @@ const handleSaleValidationErrors = (req, res, next) => {
 
 module.exports = {
   validateSale,
+  validateSaleFilters,
   handleSaleValidationErrors
 };

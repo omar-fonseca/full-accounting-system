@@ -1,16 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
-
-/**
- * Enum de roles disponibles en el sistema
- */
-const ROLES = {
-  ADMIN: 'ADMIN',
-  PROPIETARIO: 'PROPIETARIO',
-  OPERARIO: 'OPERARIO',
-  CONTADOR: 'CONTADOR',
-  CLIENTE: 'CLIENTE'
-};
+const { ROLES } = require('./roles');
 
 /**
  * Enum de estados de cuenta de usuario
@@ -42,12 +32,6 @@ const usuarioSchema = new mongoose.Schema({
     required: [true, 'La contraseña es obligatoria'],
     minlength: [8, 'La contraseña debe tener al menos 8 caracteres']
   },
-  role: {
-    type: String,
-    enum: Object.values(ROLES),
-    default: ROLES.CLIENTE,
-    required: true
-  },
   estado: {
     type: String,
     enum: Object.values(ESTADOS),
@@ -74,12 +58,11 @@ const usuarioSchema = new mongoose.Schema({
 /**
  * Middleware para hashear la contraseña antes de guardar
  */
-usuarioSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
+usuarioSchema.pre('save', async function() {
+  if (!this.isModified('password')) return;
   
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 /**
@@ -97,6 +80,8 @@ usuarioSchema.methods.toJSON = function() {
   delete user.password;
   delete user.refreshToken;
   delete user.__v;
+  // Campo heredado de cuando el rol era global; el rol ahora vive en la Membresía.
+  delete user.role;
   return user;
 };
 

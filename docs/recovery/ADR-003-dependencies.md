@@ -1,0 +1,9 @@
+# ADR 003 · Dependencias y compatibilidad verificada
+
+[DECIDIDO] R0-DEP-01 actualiza los lockfiles mediante npm audit fix dentro de los rangos declarados. Los avisos críticos se corrigen también cuando proceden de herramientas de desarrollo o instalación. La clasificación detallada y el riesgo residual viven en R0-DEP-01.md.
+
+El driver MongoDB 6 de Mongoose 8 conserva un aviso crítico sobre resolución SRV. El parche publicado pertenece a la línea 7. Se adopta Mongoose 9.13.4 con su driver 7.9.1 soportado. El hook de usuario cambia de callback next a función async. Node 22 del workflow satisface el mínimo 20.19 del fabricante. Las consultas del plugin de tenant ya utilizan middleware síncrono sin callback. El formato de los documentos y las rutas del producto se conservan. La integración verifica MongoDB real, lectura de una identidad antigua, guardado del usuario, verificación de contraseña y reintentos de ventas. [Aviso SRV](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c), [migración oficial](https://mongoosejs.com/docs/migrating_to_9.html).
+
+Se adopta bcrypt 6.0.0 para retirar el instalador node-pre-gyp y su dependencia tar. El contrato hash/compare utilizado por la aplicación se mantiene y se comprueba con un hash sintético generado por bcrypt 5.1.1 antes de actualizar. Se conserva el factor 12 del modelo. Esta actualización cambia las versiones mayores de Mongoose y bcrypt y requiere la adaptación y las pruebas indicadas. [Release oficial](https://github.com/kelektiv/node.bcrypt.js/releases/tag/v6.0.0).
+
+[EN DISCUSIÓN] Los avisos residuales de React Router y Vite requieren revisar sus migraciones mayores y los recorridos del frontend en otra unidad. Los moderados de Jest se mantienen visibles con sus dependencias de desarrollo. R0 conserva el bloqueo de piloto hasta resolver los riesgos aplicables. Revisar este ADR si cambian la versión de Node, las plataformas de instalación o la compatibilidad requerida con datos antiguos.

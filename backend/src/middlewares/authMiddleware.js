@@ -1,109 +1,83 @@
 /**
- * Middleware de autenticación
- * Verifica que el usuario esté autenticado mediante token JWT
+ * Middlewares de autenticación y autorización multi-tenant.
+ * authenticate identifica al usuario; authorize resuelve su Membresía activa
+ * en la estación solicitada y valida el rol que tiene en ella.
  */
 
-const { verifyToken } = require('../../config/jwt');
-const { Usuario } = require('../models/usuario');
+const { verifyAccessToken } = require('../../config/jwt');
+const { Usuario, ESTADOS } = require('../models/usuario');
+const { STATION_HEADER, resolveMembership } = require('../services/membershipService');
 
-/**
- * Middleware que verifica el token JWT del usuario
- * @param {object} req - Request de Express
- * @param {object} res - Response de Express
- * @param {function} next - Función next de Express
- */
+const deny = (res, status, message) => res.status(status).json({ success: false, message });
+
 const authenticate = async (req, res, next) => {
   try {
-    let token;
-
-    // Verificar token en headers
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-      token = req.headers.authorization.split(' ')[1];
-    }
+    const header = req.headers.authorization;
+    const token = header && header.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : null;
 
     if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: 'No se proporcionó token de autenticación'
-      });
+      return deny(res, 401, 'No se proporcionó token de autenticación');
     }
 
-    // Verificar token
-    const decoded = verifyToken(token);
-
-    // Buscar usuario en base de datos
+    const decoded = verifyAccessToken(token);
     const user = await Usuario.findById(decoded.userId).select('-password -refreshToken');
-    
+
     if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Token inválido - usuario no encontrado'
-      });
+      return deny(res, 401, 'Token inválido - usuario no encontrado');
     }
 
-    // Verificar estado del usuario
-    if (user.estado === 'DELETED') {
-      return res.status(401).json({
-        success: false,
-        message: 'Cuenta eliminada'
-      });
+    if (user.estado === ESTADOS.DELETED) {
+      return deny(res, 401, 'Cuenta eliminada');
     }
 
-    if (user.estado === 'SUSPENDED') {
-      return res.status(403).json({
-        success: false,
-        message: 'Cuenta suspendida'
-      });
+    if (user.estado === ESTADOS.SUSPENDED) {
+      return deny(res, 403, 'Cuenta suspendida');
     }
 
-    // Agregar usuario a request
     req.user = user;
     next();
   } catch (error) {
     if (error.name === 'JsonWebTokenError') {
-      return res.status(401).json({
-        success: false,
-        message: 'Token inválido'
-      });
-    }
-    
-    if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({
-        success: false,
-        message: 'Token expirado'
-      });
+      return deny(res, 401, 'Token inválido');
     }
 
-    res.status(500).json({
-      success: false,
-      message: 'Error en el servidor'
-    });
+    if (error.name === 'TokenExpiredError') {
+      return deny(res, 401, 'Token expirado');
+    }
+
+    return deny(res, 500, 'Error en el servidor');
   }
 };
 
 /**
- * Middleware para autorización basada en roles
- * @param {...string} roles - Roles permitidos
- * @returns {function} Middleware de autorización
+ * Exige una Membresía activa en la estación indicada por la cabecera X-Station-Id
+ * y, si se indican roles, que el rol de esa membresía esté entre ellos.
+ * Deja el contexto de tenant en req.membership, req.stationId y req.role.
  */
-const authorize = (...roles) => {
-  return (req, res, next) => {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: 'No autenticado'
-      });
+const authorize = (...roles) => async (req, res, next) => {
+  if (!req.user) {
+    return deny(res, 401, 'No autenticado');
+  }
+
+  try {
+    const membership = await resolveMembership(req.user._id, req.get(STATION_HEADER));
+
+    if (!membership) {
+      return deny(res, 403, 'No tienes acceso a esta estación');
     }
 
-    if (!roles.includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: 'No tienes permisos para acceder a este recurso'
-      });
+    if (roles.length > 0 && !roles.includes(membership.role)) {
+      return deny(res, 403, 'No tienes permisos para acceder a este recurso');
     }
 
+    req.membership = membership;
+    req.stationId = membership.stationId;
+    req.organizationId = membership.organizationId;
+    req.role = membership.role;
     next();
-  };
+  } catch (error) {
+    next(error);
+  }
 };
 
 module.exports = {

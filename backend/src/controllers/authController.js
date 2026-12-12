@@ -6,16 +6,6 @@
 const authService = require('../services/authService');
 const { sendSuccess } = require('../utils/response');
 
-exports.register = async (req, res, next) => {
-  try {
-    const result = await authService.register(req.body);
-
-    return sendSuccess(res, 201, 'Usuario registrado exitosamente', result);
-  } catch (error) {
-    next(error);
-  }
-};
-
 exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -29,6 +19,7 @@ exports.login = async (req, res, next) => {
 
     return sendSuccess(res, 200, 'Inicio de sesión exitoso', {
       user: result.user,
+      memberships: result.memberships,
       accessToken: result.accessToken
     });
   } catch (error) {
@@ -51,9 +42,8 @@ exports.refreshToken = async (req, res, next) => {
   try {
     const refreshTokenFromCookie = req.cookies?.refreshToken;
     const refreshTokenFromBody = req.body?.refreshToken;
-    const refreshTokenFromQuery = req.query?.refreshToken;
     const refreshTokenFromHeader = req.get('x-refresh-token');
-    const refreshToken = refreshTokenFromBody || refreshTokenFromCookie || refreshTokenFromQuery || refreshTokenFromHeader;
+    const refreshToken = refreshTokenFromBody || refreshTokenFromCookie || refreshTokenFromHeader;
     const result = await authService.refreshToken(refreshToken);
 
     return sendSuccess(res, 200, 'Token renovado correctamente', result);
@@ -64,9 +54,9 @@ exports.refreshToken = async (req, res, next) => {
 
 exports.getMe = async (req, res, next) => {
   try {
-    const user = await authService.getMe(req.user._id);
+    const { user, memberships } = await authService.getMe(req.user._id);
 
-    return sendSuccess(res, 200, 'Usuario cargado correctamente', { user });
+    return sendSuccess(res, 200, 'Usuario cargado correctamente', { user, memberships });
   } catch (error) {
     next(error);
   }

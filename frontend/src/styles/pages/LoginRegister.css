@@ -36,7 +36,8 @@
   background: linear-gradient(135deg, var(--surface-soft), var(--surface));
 }
 
-.loginregister-container-form form {
+.loginregister-container-form form,
+.loginregister-container-form .loginregister-sign-up {
   height: 100%;
   display: flex;
   flex-direction: column;

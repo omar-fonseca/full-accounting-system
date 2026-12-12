@@ -1,7 +1,7 @@
 // Header lo maneja el MainLayout. No importarlo aquí para evitar duplicados.
 import Hero from './components/Hero';
 import AdminSection from './components/AdminSection';
-import CrearCuenta from './components/CrearCuenta';
+import BrandMotionSection from './components/BrandMotionSection';
 import Info from './components/Info';
 import Testimonials from './components/Testimonials';
 
@@ -10,7 +10,7 @@ function HomePage() {
     <div className="home-page">
       <Hero />
       <AdminSection />
-      <CrearCuenta />
+      <BrandMotionSection />
       <Info />
       <Testimonials />
     </div>

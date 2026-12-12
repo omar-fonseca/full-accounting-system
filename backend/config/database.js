@@ -1,18 +1,25 @@
 const mongoose = require('mongoose');
 
-const connectDB = async () => {
-  if (!process.env.MONGODB_URI) {
-    console.warn('MONGODB_URI no está definida. Saltando conexión a MongoDB.');
-    return;
+const SERVER_SELECTION_TIMEOUT_MS = 10000;
+
+/**
+ * Conecta a MongoDB. Lanza un error si falta la URI o si la conexión falla,
+ * para que el arranque del servidor pueda abortar antes de aceptar tráfico.
+ */
+const connectDB = async (uri = process.env.MONGODB_URI) => {
+  if (!uri) {
+    throw new Error('MONGODB_URI no está definida en las variables de entorno');
   }
 
-  try {
-    await mongoose.connect(process.env.MONGODB_URI);
-    console.log('Conexión a MongoDB Atlas exitosa.');
-  } catch (error) {
-    console.error('Error al conectar a MongoDB:', error);
-    process.exit(1);
-  }
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS });
+  console.log('Conexión a MongoDB establecida.');
+  return mongoose.connection;
+};
+
+const disconnectDB = async () => {
+  await mongoose.disconnect();
 };
 
 module.exports = connectDB;
+module.exports.connectDB = connectDB;
+module.exports.disconnectDB = disconnectDB;

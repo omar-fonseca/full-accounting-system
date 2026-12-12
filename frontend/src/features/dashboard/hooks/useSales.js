@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import salesService from '../services/salesService';
+import { ACTIVE_STATION_KEY } from '../../../services/apiClient';
 
 const DEFAULT_FILTERS = {
   date: '',
@@ -70,13 +71,14 @@ export const useSales = ({ autoFetch = true, initialFilters = DEFAULT_FILTERS } 
     }
   }, []);
 
-  const createSale = useCallback(async (payload) => {
-    operationRef.current = { type: 'create', payload };
+  const createSale = useCallback(async (payload, idempotencyKey = crypto.randomUUID(), stationId = localStorage.getItem(ACTIVE_STATION_KEY)) => {
+    payload = structuredClone(payload);
+    operationRef.current = { type: 'create', payload, idempotencyKey, stationId };
     setCreateLoading(true);
     setError(null);
 
     try {
-      const createdSale = await salesService.createSale(payload);
+      const createdSale = await salesService.createSale(payload, idempotencyKey, stationId);
       if (mountedRef.current) setSale(createdSale);
       return createdSale;
     } catch (createError) {
@@ -92,7 +94,7 @@ export const useSales = ({ autoFetch = true, initialFilters = DEFAULT_FILTERS } 
   const retry = useCallback(() => {
     const operation = operationRef.current;
     if (operation.type === 'detail') return fetchSale(operation.saleId);
-    if (operation.type === 'create') return createSale(operation.payload);
+    if (operation.type === 'create') return createSale(operation.payload, operation.idempotencyKey, operation.stationId);
     return fetchSales(operation.filters);
   }, [createSale, fetchSale, fetchSales]);
 

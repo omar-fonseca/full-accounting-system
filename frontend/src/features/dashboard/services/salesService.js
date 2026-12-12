@@ -15,9 +15,9 @@ const normalizeFilters = (filters = {}) => {
 
 const getResponseData = (response) => response.data?.data || {};
 
-const createSale = async (salePayload) => {
+const createSale = async (salePayload, idempotencyKey, stationId) => {
 	if (useMockData) return { ...salePayload, id: `mock-${Date.now()}` };
-	const response = await api.post('/sales', salePayload);
+	const response = await api.post('/sales', salePayload, { headers: { 'Idempotency-Key': idempotencyKey, 'X-Station-Id': stationId } });
 	return getResponseData(response).sale;
 };
 
