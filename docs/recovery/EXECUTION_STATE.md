@@ -12,8 +12,8 @@
 | Verificaciones | 164 pruebas en 9 suites, lint en ambos paquetes, build del frontend, consulta de avisos del backend y descubrimiento real de tres skills por Codex. |
 | Checkpoint publicado | `bb4c71ef33d81953ff4a74e25f36b53d36d8a756` verificado con git ls-remote en la rama de recuperación. |
 | Unidad correctiva | R0-SEC-02 y R0-DATA-01 implementados y probados desde `f6cd2ce`. El [PR #5](https://github.com/omar-fonseca/full-accounting-system/pull/5) está abierto en borrador hacia main. |
-| Bloqueantes | Aprovisionamiento inicial de credenciales, reautenticación personal y cinco resultados críticos en auditoría del backend. Faltan las fuentes 01–05 finales. Auditoría de dependencias del frontend e invocación nativa de revisores pendientes. |
-| Siguiente acción técnica | Clasificar R0-DEP-01 por dependencia y alcance productivo. Definir activación privada y reautenticación personal en R1/R3 según autorización. R0-UX requiere reevaluar los cinco controles. |
+| Bloqueantes | Aprovisionamiento inicial de credenciales, reautenticación personal y avisos residuales de dependencias frontend/desarrollo. Faltan las fuentes 01–05 finales. Auditoría de dependencias del frontend e invocación nativa de revisores pendientes. |
+| Siguiente acción técnica | Resolver o mitigar los avisos altos residuales de React Router/Vite en una unidad frontend autorizada. Definir activación privada y reautenticación personal en R1/R3 según autorización. R0-UX requiere reevaluar los cinco controles. |
 
 Para conocer el último SHA del documento sin autorreferencias, ejecuta `git rev-parse HEAD` y contrasta con `git ls-remote origin refs/heads/refactor/kore-recovery-foundation`. Consulta [EVIDENCE.md](EVIDENCE.md) para el detalle y [INDEX.md](INDEX.md) para las fuentes por responsabilidad.
 
@@ -28,3 +28,9 @@ Resultado del incremento autorizado: 167 pruebas backend con MongoDB real, 3 pru
 Base 8540d1fdf81162907cac888c794ed2450373a439. Corregir la actualización administrativa de email y contraseña globales. Aceptación: el endpoint rechaza los campos sensibles antes de mutar nombre, rol o usuario, cualquiera que sea el número de membresías. Probar administradores y propietarios, misma estación, otra estación, otra organización, sesión inválida y operaciones permitidas. Las credenciales propias requieren un flujo personal con reautenticación pendiente de R1/R3. El aprovisionamiento inicial conserva su contrato actual y se evaluará por separado.
 
 Resultado local de R0-SEC-01: 180 pruebas backend y lint aprobados, 3 pruebas MongoDB omitidas localmente por falta de URI. Evidencia de denegaciones y alcance en EVIDENCE.md. La publicación y los checks se verificarán sobre el SHA final del PR #5.
+
+## R0-DEP-01 · críticas corregidas
+
+Base 67cc77cafb1bfe4c98dd41c55e9f5979bdcca5a0. Auditar backend y frontend por entorno, actualizar lockfiles dentro de contratos compatibles y comprobar instalación reproducible, lint, pruebas y build. Registrar avisos que requieran cambio mayor o carezcan de parche compatible. Conservar el PR #5 en borrador.
+
+Resultado R0-DEP-01: ambos árboles sin críticos y backend omit=dev sin avisos. npm ci en ambos paquetes, 185 pruebas backend con MongoDB real, 3 frontend, lint y build aprobados. Matriz de versiones y alcance en R0-DEP-01.md. Mongoose y bcrypt cambiaron de versión mayor con adaptación y comprobación de compatibilidad histórica. Permanecen avisos residuales documentados. Publicar este incremento y comprobar SHA remoto y checks del PR #5 en borrador.

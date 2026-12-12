@@ -79,3 +79,26 @@ Base 8540d1fdf81162907cac888c794ed2450373a439, rama refactor/kore-recovery-found
 | V5 · Integridad y rendimiento | APROBADO | La operación denegada ocurre antes de cualquier save del usuario o membresía. La prueba positiva conserva nombre y rol autorizados. Se elimina una consulta de membresías externas para la comprobación de credenciales. Rendimiento bajo carga NO EJECUTADO. |
 
 R0-SEC-01 queda corregido en la actualización de identidades existentes. El alta inicial de un usuario aún acepta una contraseña elegida por el gestor. La activación privada, el cambio personal con reautenticación y la recuperación de credenciales requieren el contrato de R1/R3 y permanecen pendientes. Este incremento cubre la modificación administrativa solicitada. R0 mantiene NO-GO global por esos pendientes, R0-DEP-01 y fuentes finales ausentes.
+
+## R0-DEP-01 · dependencias · 11 de diciembre de 2026
+
+Base 67cc77cafb1bfe4c98dd41c55e9f5979bdcca5a0. El inventario y la clasificación de todos los paquetes afectados inicialmente, con sus versiones, entorno y avisos residuales, están en [R0-DEP-01.md](R0-DEP-01.md). Las decisiones de actualización figuran en [ADR 003](ADR-003-dependencies.md).
+
+| Árbol auditado | Antes | Después | Después con omit=dev |
+| --- | --- | --- | --- |
+| Backend | 5 críticos, 2 altos, 20 moderados | 18 moderados | Cero avisos |
+| Frontend | 2 críticos, 15 altos, 7 moderados, 2 bajos | 2 altos, 4 moderados, 2 bajos | 2 altos, 2 moderados |
+
+La actualización dentro de los rangos existentes corrigió cross-spawn, proxy-addr, form-data y otros avisos. Resolver la cadena del driver y tar requirió pasar a Mongoose 9.13.4 con MongoDB 7.9.1 y bcrypt 6.0.0. Se adaptó el hook de usuario a async sin next y se verificó lectura y guardado de identidades históricas con un hash sintético generado usando bcrypt 5.1.1.
+
+| Verificación | Resultado | Evidencia |
+| --- | --- | --- |
+| V1 · Arquitectura y dependencias | APROBADO | Versiones declaradas y lockfiles coherentes. Mongoose usa el driver de su rango soportado. Node 24.22.3 local y Node 22 del workflow satisfacen los mínimos. Instalaciones npm ci reproducidas para ambos paquetes. |
+| V2 · Calidad | APROBADO | Lint backend y frontend con salida 0. Persiste el aviso previo de Fast Refresh del frontend. Diff comprobado. |
+| V3 · Seguridad | FALLIDO | Cero críticos en ambos árboles y cero avisos productivos del backend. Persisten avisos altos frontend en React Router y Vite. El gate global requiere su resolución o análisis adicional antes de piloto. |
+| V4 · Testing y regresiones | APROBADO | 185 pruebas backend en 11 suites con MongoDB 8.0.40 real, 3 frontend, lint y build Vite de 3106 módulos. Verificación de hash bcrypt5 con bcrypt6, modelo real de usuario, aislamiento, respuesta perdida y concurrencia de ventas. |
+| V5 · Integridad y rendimiento | APROBADO | Documentos históricos legibles, hash conservado al editar nombre, contraseña anterior verificable, nuevas contraseñas hasheadas y ventas sin duplicación en los reenvíos probados. Carga sostenida NO EJECUTADA. |
+
+Durante la validación se detectó NODE-7832, un fallo del handshake del driver bajo el entorno de Jest. Se aplicó runtimeAdapters.os con el módulo real node:os en la conexión de la suite, según el workaround del fabricante. La conexión directa fuera de Jest y la suite con el adaptador completaron correctamente. [Incidencia oficial](https://jira.mongodb.org/browse/NODE-7832).
+
+Las críticas detectadas quedan corregidas. Permanecen 18 moderados de herramientas backend y 8 avisos frontend. Su resolución completa, la activación privada y los documentos definitivos del fundador mantienen R0 en NO-GO global. Los checks de GitHub deben evaluarse contra el SHA publicado de este incremento.

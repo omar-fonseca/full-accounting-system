@@ -16,6 +16,7 @@ const { Usuario } = require('../src/models/usuario');
 const { resolveMembership } = require('../src/services/membershipService');
 const { generateAccessToken } = require('../config/jwt');
 const suite = process.env.SALES_TEST_MONGO_URI ? describe : describe.skip;
+const { Usuario: RealUsuario } = jest.requireActual('../src/models/usuario');
 
 suite('Venta idempotente con MongoDB real y respuesta perdida', () => {
   let server;
@@ -38,7 +39,11 @@ suite('Venta idempotente con MongoDB real y respuesta perdida', () => {
 
   beforeAll(async () => {
     database = 'kore_sales_test_' + randomUUID().replaceAll('-', '');
-    await mongoose.connect(process.env.SALES_TEST_MONGO_URI, { dbName: database });
+    // NODE-7832: Jest limita import() dinámico. El adaptador oficial conserva
+    // el handshake real del driver dentro de su entorno de pruebas.
+    await mongoose.connect(process.env.SALES_TEST_MONGO_URI, {
+      dbName: database, runtimeAdapters: { os: require('node:os') }
+    });
     await Venta.init();
     Usuario.findById.mockImplementation(() => ({
       select: async () => ({ _id: user, estado: 'ACTIVE' })
@@ -102,6 +107,34 @@ suite('Venta idempotente con MongoDB real y respuesta perdida', () => {
     const other = await send(key, payload, '64b000000000000000000002');
     expect((await other.json()).data.sale._id).not.toBe(ids[0]);
     expect(await Venta.countDocuments({ estacion: '64b000000000000000000002' })).toBe(1);
+  });
+
+  test('lee una identidad anterior con hash bcrypt5 y conserva su acceso al guardar el nombre', async () => {
+    const id = new mongoose.Types.ObjectId();
+    const legacyHash = "$2b$04$sJUfJEzTxFPkxmv.MeiF0.S9wEKp71.QBRFbCDsP6AbXAAmywg3qa";
+    await RealUsuario.collection.insertOne({
+      _id: id, nombre: 'Anterior', email: 'anterior@example.com',
+      password: legacyHash, estado: 'ACTIVE'
+    });
+    const user = await RealUsuario.findById(id);
+    expect(await user.comparePassword('kore-compatibility-sample-only')).toBe(true);
+    user.nombre = 'Nombre nuevo';
+    await user.save();
+    expect((await RealUsuario.findById(id)).password).toBe(legacyHash);
+  });
+
+  test('el modelo real conserva el hash al editar el nombre y autentica la contraseña anterior', async () => {
+    const created = await RealUsuario.create({
+      nombre: 'Compatibilidad', email: 'compatibilidad@example.com',
+      password: 'clave-sintetica-de-prueba', estado: 'ACTIVE'
+    });
+    const originalHash = created.password;
+    created.nombre = 'Nombre actualizado';
+    await created.save();
+    const loaded = await RealUsuario.findById(created._id);
+    expect(loaded.password).toBe(originalHash);
+    expect(await loaded.comparePassword('clave-sintetica-de-prueba')).toBe(true);
+    expect(await loaded.comparePassword('incorrecta')).toBe(false);
   });
 
   test('ventas históricas se leen y una creación sin clave falla antes de persistir', async () => {
