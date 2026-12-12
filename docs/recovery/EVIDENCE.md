@@ -41,3 +41,21 @@
 ### Portabilidad y ejecución comprobada
 
 Codex CLI 0.174.0-alpha.17 enumeró las tres skills habilitadas con ámbito repo mediante `skills/list` desde la carpeta original. Se probaron la lectura de sus rutas y el procedimiento de comparación de referencias contra GitHub. Se analizaron los tres adaptadores Codex con TOML y los tres de Cursor con el parser YAML instalado en backend. Los tres frontmatter de skills validaron nombre y descripción con ese parser. La utilidad Python quick_validate no pudo cargar PyYAML en los intérpretes locales disponibles. El listado config/read no devolvió roles kore. La invocación nativa de los revisores en cada IDE queda pendiente. Claude Code, Cursor y Antigravity no figuraban en PATH con los nombres de CLI comprobados. La documentación oficial y los enlaces permiten uso manual desde el índice.
+
+## Unidad R0-SEC-02 y R0-DATA-01 · 11 de diciembre de 2026
+
+Base f6cd2cea8bfe28854d85d870af9d98734a71bf9c en refactor/kore-recovery-foundation, rama del PR #5 en borrador. Requisitos y criterios registrados previamente en EXECUTION_STATE.md. Diseño documentado en [ADR 002](ADR-002-sale-retry.md). Implementación incremental en transporte, hook de ventas y persistencia existente. La autorización y la aritmética monetaria siguen interviniendo en el recorrido HTTP.
+
+| Verificación del incremento | Resultado | Evidencia |
+| --- | --- | --- |
+| V1 · Arquitectura y dependencias | APROBADO | Reutiliza Axios, Mongoose, Express y Jest. Idempotencia atómica en el documento de venta y su índice _id. Sin dependencias npm nuevas. CI incorpora un servicio MongoDB para la prueba de persistencia. |
+| V2 · Calidad | APROBADO | Lint backend y frontend con salida 0. Frontend conserva el aviso previo de Fast Refresh de AuthContext.jsx:116. |
+| V3 · Seguridad | APROBADO | Pruebas de entorno, URL de producción inválida, destino externo rechazado y mismo destino tras dos fallos de login. Un reenvío sin membresía vuelve a recibir 403. |
+| V4 · Regresiones | APROBADO | npm test en backend con SALES_TEST_MONGO_URI pasó 167 pruebas en 10 suites. npm test en frontend pasó 3 pruebas. Build Vite aprobado con 3097 módulos. La prueba del hook usa dobles de hooks React para verificar el contrato de operación. Navegación y ciclo de vida React completos quedan fuera de esta comprobación. |
+| V5 · Integridad y rendimiento | APROBADO | MongoDB real 8.0.40, carpeta temporal y base aleatoria exclusiva. Respuesta cortada por HTTP después de guardar, ocho reenvíos, una venta y suma 2000 centavos. Ocho primeras solicitudes concurrentes conservan un solo ID. Distinta clave crea otra operación, otra estación conserva su ámbito y contenido incompatible recibe 409. Venta histórica sin metadatos legible. Carga sostenida pendiente. |
+
+La suite utiliza el router y el servicio reales con persistencia Mongoose real. Los dobles de identidad simulan membresías para aislar este contrato. Al terminar elimina exclusivamente la base aleatoria creada para la prueba. El binario de MongoDB proviene de fastdl.mongodb.org y su SHA-256 coincide con el manifiesto oficial 24f564e8287ffde78bf7504452ca077f81e3f9f80412fac52b278691da9b2720.
+
+Para reproducir, inicia un MongoDB aislado y configura SALES_TEST_MONGO_URI antes de npm test en backend, junto con NODE_ENV=test y una clave JWT exclusiva de pruebas. Al omitir la URI, Jest informa tres pruebas de integración omitidas. GitHub Actions suministra la URI del servicio. En frontend ejecuta npm test, npm run lint y npm run build con VITE_API_URL_PROD configurada.
+
+R0-SEC-02 y R0-DATA-01 quedan corregidos dentro del contrato de operación explícita documentado. Continúan R0-SEC-01, R0-DEP-01 y la obtención de las fuentes definitivas. El dictamen global de R0 conserva NO-GO para R0-UX. El cliente conserva la clave durante el montaje del hook. Tras una recarga, reconciliar el resultado incierto requiere el flujo durable posterior.

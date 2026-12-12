@@ -32,3 +32,5 @@ GitHub Actions instala con lockfiles y ejecuta estos controles en PR y en pushes
 ## Arquitectura y hoja de ruta
 
 El backend actual organiza rutas, controladores, servicios y modelos en JavaScript. La dirección aprobada es un monolito modular con seis contextos, contratos públicos, dominio independiente y adaptadores de infraestructura. Compliance pertenece a RegOps. La secuencia, las condiciones de avance y las fuentes pendientes están en el [plan maestro](docs/recovery/RECOVERY_PLAN.md) y el [índice de conocimiento](docs/recovery/INDEX.md).
+
+La creación HTTP de ventas requiere Idempotency-Key con UUID v4 y reutilización de esa clave al reintentar la misma operación. El cliente usa VITE_API_URL_DEV durante desarrollo y VITE_API_URL_PROD en producción, donde exige HTTPS. Para la prueba de respuesta perdida con MongoDB configura SALES_TEST_MONGO_URI en backend. El contrato y sus límites están en [ADR 002](docs/recovery/ADR-002-sale-retry.md).

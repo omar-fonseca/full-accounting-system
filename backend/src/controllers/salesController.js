@@ -9,7 +9,7 @@ const tenantContext = (req) => ({
 
 exports.createSale = async (req, res, next) => {
   try {
-    const sale = await salesService.createSale(req.body, tenantContext(req));
+    const sale = await salesService.createSale(req.body, tenantContext(req), req.get('Idempotency-Key'));
     return sendSuccess(res, 201, 'Venta creada exitosamente', { sale });
   } catch (error) {
     next(error);

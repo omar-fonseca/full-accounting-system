@@ -11,8 +11,14 @@
 | Tareas finalizadas | Comparación de ramas y worktrees, fsck, inventario de fuentes, hallazgos priorizados, README, plan maestro, ADR, perfiles compartidos y skills portables. |
 | Verificaciones | 164 pruebas en 9 suites, lint en ambos paquetes, build del frontend, consulta de avisos del backend y descubrimiento real de tres skills por Codex. |
 | Checkpoint publicado | `bb4c71ef33d81953ff4a74e25f36b53d36d8a756` verificado con git ls-remote en la rama de recuperación. |
-| Tarea activa | Abrir el PR en borrador. El conector devolvió HTTP 403 al crear el PR y gh CLI carecía de sesión. [Comparación preparada](https://github.com/omar-fonseca/full-accounting-system/compare/main...refactor/kore-recovery-foundation?expand=1). |
-| Bloqueantes | Credenciales individuales, reintentos HTTP en autenticación y ventas, cinco resultados críticos en auditoría del backend. Faltan las fuentes 01–05 finales. Auditoría de dependencias del frontend e invocación nativa de revisores pendientes. |
-| Siguiente acción técnica | Priorizar R0-SEC-02, ligado al login, y R0-DATA-01 en la unidad correctiva autorizada. Probar origen único y conservación de una sola venta ante respuesta perdida. R0-UX requiere reevaluar los cinco controles. |
+| Unidad correctiva | R0-SEC-02 y R0-DATA-01 implementados y probados desde `f6cd2ce`. El [PR #5](https://github.com/omar-fonseca/full-accounting-system/pull/5) está abierto en borrador hacia main. |
+| Bloqueantes | Credenciales individuales y cinco resultados críticos en auditoría del backend. Faltan las fuentes 01–05 finales. Auditoría de dependencias del frontend e invocación nativa de revisores pendientes. |
+| Siguiente acción técnica | Revisar R0-SEC-01 y clasificar R0-DEP-01 por dependencia y alcance productivo en la siguiente unidad autorizada. R0-UX requiere reevaluar los cinco controles. |
 
 Para conocer el último SHA del documento sin autorreferencias, ejecuta `git rev-parse HEAD` y contrasta con `git ls-remote origin refs/heads/refactor/kore-recovery-foundation`. Consulta [EVIDENCE.md](EVIDENCE.md) para el detalle y [INDEX.md](INDEX.md) para las fuentes por responsabilidad.
+
+## Unidad correctiva · alcance y aceptación
+
+El usuario autorizó el cliente HTTP del frontend y la creación de ventas en Operations. El login debe utilizar un único destino por entorno incluso ante fallos. Cada nueva venta requiere una clave creada por el cliente y conservada al reintentar. El servidor valida identidad, rol y estación en todos los intentos. Un reenvío con los mismos datos devuelve la venta original y uno incompatible produce conflicto. Comprobar con MongoDB aislado, respuesta perdida después de guardar, concurrencia y lectura de ventas históricas. Riesgos principales: carrera entre instancias y clientes antiguos que omitan la clave.
+
+Resultado del incremento autorizado: 167 pruebas backend con MongoDB real, 3 pruebas frontend y lint de ambos paquetes aprobados. Contrato y límites en ADR-002-sale-retry.md. Publicación de este incremento pendiente de comprobar SHA remoto. El PR #5 debe conservar estado borrador.

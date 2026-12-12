@@ -1,4 +1,4 @@
-const { body, query, validationResult } = require('express-validator');
+const { body, query, header, validationResult } = require('express-validator');
 const { PAYMENT_METHODS, SALE_ITEM_TYPES } = require('../models/venta');
 const { isValidQuantity } = require('../utils/money');
 
@@ -12,6 +12,7 @@ const MAX_QUANTITY = 1000000;
  * Los importes se reciben en centavos de COP (enteros).
  */
 const validateSale = [
+  header('Idempotency-Key').isUUID(4).withMessage('Idempotency-Key debe ser un UUID v4'),
   body('items').isArray({ min: 1, max: MAX_ITEMS }).withMessage(`La venta debe contener entre 1 y ${MAX_ITEMS} ítems`),
   body('items.*.itemType').isIn(Object.values(SALE_ITEM_TYPES)).withMessage('El tipo de ítem no es válido'),
   body('items.*.product').optional({ values: 'falsy' }).isMongoId().withMessage('El producto debe ser un ID válido'),

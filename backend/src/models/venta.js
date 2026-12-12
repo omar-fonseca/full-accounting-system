@@ -136,6 +136,8 @@ const saleSchema = new mongoose.Schema({
     required: [true, 'La venta debe pertenecer a una organización'],
     immutable: true
   },
+  operationHash: { type: String, immutable: true, select: false },
+  requestHash: { type: String, immutable: true, select: false },
   soldAt: {
     type: Date,
     required: true,

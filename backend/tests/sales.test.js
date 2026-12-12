@@ -4,7 +4,7 @@ jest.mock('../src/models/venta', () => {
   const actual = jest.requireActual('../src/models/venta');
   return {
     ...actual,
-    Venta: { create: jest.fn(), find: jest.fn(), findOne: jest.fn() }
+    Venta: Object.assign(jest.fn((data) => new actual.Venta(data)), { create: jest.fn(), find: jest.fn(), findOne: jest.fn() })
   };
 });
 
@@ -68,7 +68,8 @@ beforeEach(() => {
   });
   Venta.create.mockImplementation(async (sale) => ({ _id: SALE_ID, ...sale }));
   Venta.find.mockReturnValue({ sort: jest.fn().mockResolvedValue([]) });
-  Venta.findOne.mockResolvedValue(null);
+  Venta.findOne.mockImplementation((filter) => filter.employee
+    ? { select: jest.fn().mockResolvedValue(null) } : Promise.resolve(null));
 });
 
 describe('Sales HTTP API — autorización', () => {
@@ -86,7 +87,7 @@ describe('Sales HTTP API — autorización', () => {
   });
 
   it('should not allow CONTADOR to create sales', async () => {
-    await request(app).post('/sales').set('Authorization', `Bearer ${tokenFor('CONTADOR')}`).send(validPayload).expect(403);
+    await request(app).post('/sales').set('Idempotency-Key', '550e8400-e29b-41d4-a716-446655440000').set('Authorization', `Bearer ${tokenFor('CONTADOR')}`).send(validPayload).expect(403);
     expect(Venta.create).not.toHaveBeenCalled();
   });
 
@@ -104,7 +105,7 @@ describe('Sales HTTP API — autorización', () => {
 
 describe('Sales HTTP API — creación cero-confianza', () => {
   it('should create a sale with server-side totals, employee, station and status', async () => {
-    const response = await request(app).post('/sales').set('Authorization', `Bearer ${tokenFor('OPERARIO')}`).send(validPayload).expect(201);
+    const response = await request(app).post('/sales').set('Idempotency-Key', '550e8400-e29b-41d4-a716-446655440000').set('Authorization', `Bearer ${tokenFor('OPERARIO')}`).send(validPayload).expect(201);
 
     expect(response.body.data.sale).toMatchObject({
       subtotal: 2000,
@@ -120,7 +121,7 @@ describe('Sales HTTP API — creación cero-confianza', () => {
   });
 
   it('should ignore a station sent in the body', async () => {
-    await request(app).post('/sales').set('Authorization', `Bearer ${tokenFor('ADMIN')}`).send({ ...validPayload, estacion: OTHER_STATION_ID }).expect(201);
+    await request(app).post('/sales').set('Idempotency-Key', '550e8400-e29b-41d4-a716-446655440000').set('Authorization', `Bearer ${tokenFor('ADMIN')}`).send({ ...validPayload, estacion: OTHER_STATION_ID }).expect(201);
     expect(Venta.create.mock.calls[0][0].estacion).toBe(STATION_ID);
   });
 
@@ -135,7 +136,7 @@ describe('Sales HTTP API — creación cero-confianza', () => {
     ['invalid payment', { ...validPayload, payment: { method: 'BITCOIN' } }],
     ['invalid shift id', { ...validPayload, shift: 'turno-1' }]
   ])('should return HTTP 400 for %s', async (_caseName, body) => {
-    await request(app).post('/sales').set('Authorization', `Bearer ${tokenFor('ADMIN')}`).send(body).expect(400);
+    await request(app).post('/sales').set('Idempotency-Key', '550e8400-e29b-41d4-a716-446655440000').set('Authorization', `Bearer ${tokenFor('ADMIN')}`).send(body).expect(400);
     expect(Venta.create).not.toHaveBeenCalled();
   });
 });

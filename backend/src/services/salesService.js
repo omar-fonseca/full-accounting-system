@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { createHash } = require('node:crypto');
 const { Venta, SALE_STATUSES } = require('../models/venta');
 const { AppError } = require('../middlewares/errorMiddleware');
 const { lineTotal, applyRate, sum } = require('../utils/money');
@@ -59,9 +60,49 @@ const buildSale = (payload, context) => {
   };
 };
 
-const createSale = async (payload, context) => {
+const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+
+// El orden de campos del documento casteado estabiliza defaults y tipos equivalentes.
+// Las tasas y fechas del servidor pueden cambiar después del primer intento.
+const requestHashFor = (saleData) => {
+  const normalized = new Venta(saleData).toObject();
+  return hash({
+    items: normalized.items.map((item) => pick(item, ITEM_FIELDS)),
+    payment: normalized.payment,
+    shift: normalized.shift
+  });
+};
+
+const createSale = async (payload, context, idempotencyKey) => {
   const saleData = buildSale(payload, context);
-  return Venta.create(saleData);
+  // Conserva la firma de los llamadores internos anteriores. HTTP exige una clave.
+  if (!idempotencyKey) return Venta.create(saleData);
+
+  const operationHash = hash([
+    'sale-v1', String(context.organizationId), String(context.stationId),
+    String(context.userId), idempotencyKey.toLowerCase()
+  ]);
+  const requestHash = requestHashFor(saleData);
+  // _id posee unicidad desde la creación de la colección, incluso con autoIndex desactivado.
+  const id = operationHash.slice(0, 24);
+  const filter = { _id: id, ...stationFilter(context),
+    organizacion: context.organizationId, employee: context.userId };
+  const replay = (existing) => {
+    if (existing.operationHash !== operationHash || existing.requestHash !== requestHash) {
+      throw new AppError('La clave de operación ya fue utilizada con otros datos', 409);
+    }
+    return existing;
+  };
+  const existing = await Venta.findOne(filter).select('+operationHash +requestHash');
+  if (existing) return replay(existing);
+  try {
+    return await Venta.create({ ...saleData, _id: id, operationHash, requestHash });
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    const winner = await Venta.findOne(filter).select('+operationHash +requestHash');
+    if (!winner) throw error;
+    return replay(winner);
+  }
 };
 
 const listSales = async (filters = {}, context) => {
